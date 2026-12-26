@@ -1,0 +1,124 @@
+{
+  "_doc": "Per-table bake config for vlm_bake_driver.py / vlm_bake_chain.sh (recipes/vlm-bake/3-bake-run.md step 2). Copy it into the table's master dir as <prefix>_bake.json. ROOT = the folder holding this file: every relative path below resolves against it, on the Mac and on a box (the box mirrors the folder). Keys starting with _ are notes. Check it: python3 vlm_bake_cfg.py check <file>.",
+  "table": "Table A",
+  "prefix": "ta",
+  "_prefix": "short tag: gpu_job names are <prefix>-<tag>-<pass>, the lock owner lines carry it",
+  "stem": "Table A-VLM",
+  "main_blend": "Table A-VLM.blend",
+  "_main_blend": "the table's main VLM file. Never baked: every run bakes a copy.",
+  "copy_mode": "src",
+  "_copy_mode": "src = pass 1 makes the copy from main_blend with save_as(relative_remap), so it can live in bake/<tag>/. prepared = the table's own prep steps make and edit the copy first and write '<copy>.prep.json' with source_md5; the driver refuses --src.",
+  "copy": "bake/{tag}/{stem}-{tag}.blend",
+  "_copy": "must contain {tag} and end in .blend. A prepared copy that must keep its // paths can sit in the root: \"{stem}.BAKECOPY-{tag}.blend\". State is always bake/<tag>/ and the log bake/<tag>/<copy name>.log; the Bakes folder is '<copy name> - Bakes' beside the copy (VLM's rule).",
+  "table_file": "//ta_bake_target.vpx",
+  "_table_file": "the exact string put into VLM's table_file on the copy (// = beside the copy). The export target is a COPY of the table, never the release; VLM's batch signature hashes this path, so it must not change until the export is final. null = keep what the copy already has. Do not leave it null on a table whose copy already carries it: the chain then cannot see the export (no move of an older '<table> - VLM.vpx' before pass 2, {vpx} empty); `check` warns.",
+  "table_src": "_bake_src/ta_bake_target.vpx",
+  "_table_src": "pass 1 copies this to the table_file location when nothing is there yet. null = the target is already in place.",
+  "table_md5": null,
+  "_table_md5": "when set, pass 1 refuses unless the export target has this md5",
+  "addon": {
+    "user_scripts": "~/blender-addons/vlm-native",
+    "build_prefix": "38da619"
+  },
+  "_addon": "user_scripts = BLENDER_USER_SCRIPTS of the chain (env VLM_ADDON overrides per box; leave out to use Blender's installed add-on). build_prefix = the add-on's BUILD file must start with it, else a guard problem.",
+  "sizes": "ta_bake_sizes.json",
+  "_sizes": "tools/vlm/bake_sizes.example.json format; applied on the copy after the height is set. null = sheets stay as the copy has them.",
+  "keep_module": null,
+  "_keep_module": "a ~10-line module exposing violations() for bake_preflight (tools/vlm/vlm_keep_policy.py)",
+  "depthmask": null,
+  "_depthmask": "{\"on\": [\"BM_<part>\", ...]}: Depth Mask ON for those BMs after the export",
+  "export_names": null,
+  "_export_names": "{\"map\": {old: new}}: object / collection renames on the COPY for the 31-char export-name limit; the old name is kept in orig_name_prop",
+  "orig_name_prop": "ta_orig_name",
+  "hooks": null,
+  "_hooks": "the table's hooks module (tools/vlm/bake_hooks.example.py): table fixes, extra guards, a gate-0 dry report",
+  "flags": [
+    "--batch-bake",
+    "--aoi-area",
+    "on",
+    "--meshes-numpy",
+    "on",
+    "--pair-skip",
+    "off"
+  ],
+  "_flags": "driver flags of EVERY run of this table, each flag and each value its own item. Pair skips stay off until calibrated on this table (gate 21).",
+  "rungs": {
+    "micro": {
+      "height": 1024,
+      "tex": 1024,
+      "spp": 64,
+      "flags": [
+        "--scope-set",
+        "ta_micro_set.json"
+      ]
+    },
+    "1k": {
+      "height": 1024,
+      "tex": 2048,
+      "spp": 128
+    },
+    "2k": {
+      "height": 2048,
+      "tex": 4096,
+      "spp": 256,
+      "max_lighting": 32
+    },
+    "4k": {
+      "height": 4096,
+      "tex": 4096,
+      "spp": 256,
+      "max_lighting": 16
+    }
+  },
+  "_rungs": "named settings: `--rung NAME` / `vlm_bake_chain.sh ... chain NAME`. Any of height / tex / spp / max_lighting may be left out (a prepared copy keeps its own value); 'flags' adds rung-only flags. A micro rung's --scope-set file is {\"objects\": [...], \"scenarios\": [...]}.",
+  "chain": {
+    "python": "~/venvs/exr/bin/python",
+    "_python": "what {py} expands to (env VLM_PY overrides per box)",
+    "pass2_requires": [
+      "bake/{tag}/clamp.json"
+    ],
+    "_pass2_requires": "files pass 2 refuses to start without, e.g. the clamp record \"_reports/clamp_{tag}.json\"",
+    "after_pass1": [
+      {
+        "name": "audit",
+        "cmd": "blender -b --python-exit-code 1 --python {tools}/vlm_hdr_audit.py -- {renders} {state}/hdr_audit.json --all --fail-blank"
+      },
+      {
+        "name": "clamp",
+        "cmd": "{py} {tools}/vlm_hdr_clamp.py {renders} {state}/clamp.json --config {config}"
+      },
+      {
+        "name": "check1",
+        "cmd": "blender -b --python-exit-code 1 --python {tools}/vlm_hdr_audit.py -- {renders} {state}/hdr_check.json --all --fail-hot"
+      }
+    ],
+    "after_pass2": [],
+    "_steps": "the table's own checks, run in order under the Blender lock with cwd = root; a non-zero exit writes STOP and ends the chain. Name them blank / audit / clamp / check1 (after pass 1) and check2 (after pass 2) where they match, so bake_eta.py knows them. Variables: {py} {tag} {stem} {root} {state} {copy} {log} {vlmlog} {bakes} {renders} {vpx} {tools} {config}. Literal braces: {{ }}. A step with \"manual\": \"what to do\" instead of \"cmd\" pauses the chain there (exit 4) until its marker bake/<tag>/.chain.<name>.ok is touched and the chain is re-run: for a clamp on a box without OpenEXR."
+  },
+  "slot": {
+    "label": "TA BAKE",
+    "mac_file": "~/pinball/TableF/conversion/render-slot.md",
+    "ssh": "my-mac"
+  },
+  "_slot": "START / DONE lines: always to ~/vlm-bake/slot_pending.txt on the box, and over ssh to the Mac slot file unless VLM_SLOT=local",
+  "work_lock": null,
+  "_work_lock": "an extra mkdir lock the chain holds for its whole run (a table whose other workers run CPU Blender jobs on the same box)",
+  "box_root": null,
+  "_box_root": "the master dir as a box sees it, with a literal $HOME; only printed by `vlm_bake_cfg.py env` for te_mac_boxcheck.sh",
+  "hdr_clamp": {
+    "scenarios": [
+      "GIa",
+      "F-Flasher1"
+    ],
+    "bake": 100,
+    "influence": 100,
+    "group": 300,
+    "group_f": 100,
+    "f_prefix": "F-",
+    "objects": {
+      "Playfield": 300
+    },
+    "zero": {}
+  },
+  "_hdr_clamp": "vlm_hdr_clamp.py --config <this file>: the scenarios to clamp are listed by name (no default, no pattern); a listed scenario with no render file refuses. caps: Bake / Influence / Group files, flasher groups by f_prefix, per-object Bake caps, 'zero' = {scenario: [objects]} set to black (a light's own bulb)."
+}

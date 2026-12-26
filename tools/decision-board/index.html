@@ -1,0 +1,181 @@
+<title>Decision Board</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one narrow column of decision cards, open first, grouped by topic; answered and done fold away below. */
+:root {
+  --bg: #eef0ed; --panel: #fbfbf9; --ink: #1d2126; --muted: #5d6670; --line: #d4d8d3;
+  --accent: #a66d1f; --accent-ink: #ffffff; --open: #b4471f; --answered: #2f6f8f; --done: #4d7a4a;
+  --chip: #e4e7e2;
+  --f-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #15181c; --panel: #1e2227; --ink: #e7e9ea; --muted: #9aa3ab; --line: #333a41;
+  --accent: #d79a43; --accent-ink: #15181c; --open: #e0784e; --answered: #6fb0d0; --done: #86b682; --chip: #2a3036;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #15181c; --panel: #1e2227; --ink: #e7e9ea; --muted: #9aa3ab; --line: #333a41;
+  --accent: #d79a43; --accent-ink: #15181c; --open: #e0784e; --answered: #6fb0d0; --done: #86b682; --chip: #2a3036;
+  color-scheme: dark }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 860px; margin: 0 auto; padding-block: 20px 60px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; border-bottom: 2px solid var(--ink); padding-bottom: 10px; }
+h1 { font-family: var(--f-display); font-weight: 700; font-size: 34px; letter-spacing: .02em; text-transform: uppercase; margin: 0; line-height: 1; }
+.tally { font-family: var(--f-mono); font-size: 13px; color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; }
+.tally b { color: var(--ink); font-weight: 500; }
+.lede { color: var(--muted); margin: 10px 0 0; max-width: 62ch; }
+.state { margin-top: 28px; padding: 24px; border: 1px dashed var(--line); border-radius: 6px; color: var(--muted); }
+h2 { font-family: var(--f-display); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: 15px; color: var(--muted); margin: 32px 0 10px; display: flex; align-items: center; gap: 10px; }
+h2::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+.list { display: grid; gap: 14px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--open); border-radius: 6px; padding: 16px; display: grid; gap: 10px; min-width: 0; }
+.card.answered { border-left-color: var(--answered); }
+.card.done { border-left-color: var(--done); opacity: .85; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
+.topic { background: var(--chip); color: var(--ink); padding: 1px 8px; border-radius: 3px; text-transform: uppercase; letter-spacing: .05em; }
+.pill { padding: 1px 8px; border-radius: 3px; color: var(--accent-ink); }
+.pill.open { background: var(--open); } .pill.answered { background: var(--answered); } .pill.done { background: var(--done); }
+.card h3 { margin: 0; font-size: 18px; font-weight: 600; text-wrap: balance; }
+.ask { margin: 0; white-space: pre-wrap; max-width: 70ch; }
+.imgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.imgs button { padding: 0; border: 1px solid var(--line); border-radius: 4px; background: var(--chip); cursor: zoom-in; overflow: hidden; display: grid; }
+.imgs img { width: 100%; height: 160px; object-fit: cover; display: block; }
+.imgs figcaption { font-size: 12px; color: var(--muted); padding: 4px 6px; text-align: left; }
+.imgs.big { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.imgs.big img { height: 190px; }
+.imgs.big .state { grid-column: 1 / -1; margin-top: 0; }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.opt { font: inherit; font-weight: 500; border: 1.5px solid var(--line); background: transparent; color: var(--ink); border-radius: 4px; padding: 6px 12px; cursor: pointer; }
+.opt:hover { border-color: var(--accent); }
+.opt[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.opt small { font-weight: 400; opacity: .8; margin-left: 4px; }
+textarea { font: inherit; width: 100%; box-sizing: border-box; min-height: 56px; resize: vertical; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 8px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.send { font: inherit; font-weight: 600; background: var(--ink); color: var(--bg); border: 0; border-radius: 4px; padding: 7px 16px; cursor: pointer; }
+.send:disabled { opacity: .4; cursor: default; }
+.msg { font-size: 13px; color: var(--muted); }
+.answer { font-size: 14px; background: var(--chip); border-radius: 4px; padding: 8px 10px; }
+.answer b { font-weight: 600; }
+.link { font: inherit; font-size: 13px; background: none; border: 0; color: var(--accent); cursor: pointer; padding: 0; text-decoration: underline; }
+details > summary { cursor: pointer; font-family: var(--f-display); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: 15px; color: var(--muted); margin: 32px 0 10px; }
+button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lightbox { position: fixed; inset: 0; background: rgba(10,12,14,.88); display: grid; place-items: center; z-index: 20; padding: max(16px, env(safe-area-inset-top, 0px)) 16px 16px; cursor: zoom-out; }
+.lightbox img { max-width: 100%; max-height: 90vh; object-fit: contain; border-radius: 4px; }
+.lightbox p { color: #e7e9ea; font-size: 13px; margin: 8px 0 0; text-align: center; }
+@media (prefers-reduced-motion: no-preference) { .card { transition: border-color .2s; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Your Calls</h1>
+    <div class="tally" id="tally"><span>loading…</span></div>
+  </header>
+  <p class="lede">Every open question from the table's sessions, with its pictures. Pick an option or write a note, then press Send. The lead session reads your answers, routes them, and clears settled questions off the board.</p>
+  <h2>Latest renders</h2>
+  <div id="renders" class="imgs big"><div class="state">Loading renders…</div></div>
+  <div id="board"><div class="state">Loading questions…</div></div>
+</div>
+<div class="lightbox" id="lb" hidden><div><img id="lbimg" alt=""><p id="lbcap"></p></div></div>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const board = $("#board"), tally = $("#tally");
+let db = null, rows = [], drafts = {};
+
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+function cardHTML(q) {
+  const st = q.status || "open";
+  const d = drafts[q.id] || { answer: st === "open" ? "" : (q.answer || ""), note: st === "open" ? "" : (q.note || "") };
+  const imgs = (q.images || []).map((im, i) => `<button type="button" data-img="${esc(im.url)}" data-cap="${esc(im.caption || "")}"><img src="${esc(im.url)}" alt="${esc(im.caption || q.title)}" loading="lazy"><figcaption>${esc(im.caption || "")}</figcaption></button>`).join("");
+  const opts = (q.options || []).map(o => {
+    const lab = typeof o === "string" ? o : o.label, hint = typeof o === "string" ? "" : (o.hint || "");
+    return `<button type="button" class="opt" data-q="${q.id}" data-opt="${esc(lab)}" aria-pressed="${d.answer === lab}">${esc(lab)}${hint ? `<small>${esc(hint)}</small>` : ""}</button>`;
+  }).join("");
+  const answered = st !== "open" && (q.answer || q.note)
+    ? `<div class="answer">Your answer: <b>${esc(q.answer || "(note only)")}</b>${q.note ? ` · ${esc(q.note)}` : ""}${q.resolution ? `<br><span class="msg">${esc(q.resolution)}</span>` : ""}</div>` : "";
+  const editing = st === "open" || drafts[q.id]?.editing;
+  return `<article class="card ${st}" data-id="${q.id}">
+    <div class="meta"><span class="topic">${esc(q.topic || "General")}</span><span class="pill ${st}">${st === "open" ? "needs you" : st}</span>${q.recommend ? `<span>recommended: ${esc(q.recommend)}</span>` : ""}</div>
+    <h3>${esc(q.title)}</h3>
+    ${q.ask ? `<p class="ask">${esc(q.ask)}</p>` : ""}
+    ${imgs ? `<div class="imgs">${imgs}</div>` : ""}
+    ${answered}
+    ${editing && st !== "done" ? `${opts ? `<div class="opts">${opts}</div>` : ""}
+      <textarea id="note-${q.id}" data-note="${q.id}" placeholder="Note (optional)">${esc(d.note)}</textarea>
+      <div class="row"><button type="button" class="send" data-send="${q.id}" ${d.answer || d.note ? "" : "disabled"}>Send</button><span class="msg" id="msg-${q.id}"></span></div>`
+      : (st === "answered" ? `<div class="row"><button type="button" class="link" data-edit="${q.id}">Change answer</button></div>` : "")}
+  </article>`;
+}
+
+function render() {
+  const open = rows.filter(q => (q.status || "open") === "open");
+  const answered = rows.filter(q => q.status === "answered");
+  const done = rows.filter(q => q.status === "done");
+  tally.innerHTML = `<span><b>${open.length}</b> need you</span><span><b>${answered.length}</b> answered</span><span><b>${done.length}</b> done</span>`;
+  if (!rows.length) { board.innerHTML = `<div class="state">No questions yet. When a session needs your call, the lead adds it here with its pictures.</div>`; return; }
+  const byTopic = {};
+  open.forEach(q => (byTopic[q.topic || "General"] ||= []).push(q));
+  let html = open.length ? "" : `<div class="state">Nothing needs you right now.</div>`;
+  for (const [t, qs] of Object.entries(byTopic)) html += `<h2>${esc(t)}</h2><div class="list">${qs.map(cardHTML).join("")}</div>`;
+  if (answered.length) html += `<h2>Answered · waiting on the lead</h2><div class="list">${answered.map(cardHTML).join("")}</div>`;
+  if (done.length) html += `<details><summary>Done (${done.length})</summary><div class="list">${done.map(cardHTML).join("")}</div></details>`;
+  const focusId = document.activeElement?.id, selStart = document.activeElement?.selectionStart;
+  const openDetails = $("details", board)?.open;
+  board.innerHTML = html;
+  if (openDetails && $("details", board)) $("details", board).open = true;
+  if (focusId && document.getElementById(focusId)) { const el = document.getElementById(focusId); el.focus(); if (selStart != null && el.setSelectionRange) el.setSelectionRange(selStart, selStart); }
+}
+
+board.addEventListener("click", async e => {
+  const img = e.target.closest("[data-img]");
+  if (img) { $("#lbimg").src = img.dataset.img; $("#lbcap").textContent = img.dataset.cap; $("#lb").hidden = false; return; }
+  const opt = e.target.closest("[data-opt]");
+  if (opt) { const id = opt.dataset.q, d = (drafts[id] ||= { answer: "", note: $("#note-" + id)?.value || "" });
+    d.answer = d.answer === opt.dataset.opt ? "" : opt.dataset.opt; render(); return; }
+  const ed = e.target.closest("[data-edit]");
+  if (ed) { const q = rows.find(r => r.id === ed.dataset.edit); drafts[q.id] = { answer: q.answer || "", note: q.note || "", editing: true }; render(); return; }
+  const send = e.target.closest("[data-send]");
+  if (send) {
+    const id = send.dataset.send, d = drafts[id] || { answer: "", note: "" };
+    d.note = $("#note-" + id)?.value.trim() || "";
+    if (!d.answer && !d.note) return;
+    if (!db) { $("#msg-" + id).textContent = "Can't save here: open this page signed in to claude.ai."; return; }
+    send.disabled = true; $("#msg-" + id).textContent = "Sending…";
+    try {
+      await db.collection("questions").doc(id).update({ status: "answered", answer: d.answer, note: d.note, answeredAt: new Date().toISOString() });
+      delete drafts[id];
+    } catch (err) { $("#msg-" + id).textContent = "Not saved (" + (err?.code || "error") + "). Try again."; send.disabled = false; }
+  }
+});
+board.addEventListener("input", e => {
+  const n = e.target.closest("[data-note]"); if (!n) return;
+  const id = n.dataset.note, d = (drafts[id] ||= { answer: "", note: "" }); d.note = n.value;
+  const b = $(`[data-send="${id}"]`); if (b) b.disabled = !(d.answer || d.note.trim());
+});
+$("#renders").addEventListener("click", e => {
+  const img = e.target.closest("[data-img]");
+  if (img) { $("#lbimg").src = img.dataset.img; $("#lbcap").textContent = img.dataset.cap; $("#lb").hidden = false; }
+});
+$("#lb").addEventListener("click", () => { $("#lb").hidden = true; });
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("#lb").hidden = true; });
+
+(async () => {
+  db = await window.claude?.use?.("db");
+  if (!db) { board.innerHTML = `<div class="state">Sign in to claude.ai to see and answer the questions.</div>`; $("#renders").innerHTML = ""; tally.innerHTML = ""; return; }
+  db.collection("questions").orderBy("order").onSnapshot(snap => {
+    rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const typing = document.activeElement?.matches?.("textarea");
+    if (!typing) render(); else { clearTimeout(window._rt); window._rt = setTimeout(render, 1500); }
+  }, err => { board.innerHTML = `<div class="state">Couldn't load questions (${esc(err?.code)}). Reload the page.</div>`; });
+  db.collection("renders").orderBy("order").onSnapshot(snap => {
+    const r = snap.docs.map(d => d.data());
+    $("#renders").innerHTML = r.length ? r.map(x => `<button type="button" data-img="${esc(x.url)}" data-cap="${esc(x.caption || "")}"><img src="${esc(x.url)}" alt="${esc(x.caption || "render")}" loading="lazy"><figcaption>${esc(x.caption || "")}</figcaption></button>`).join("")
+      : `<div class="state">No renders yet.</div>`;
+  }, () => {});
+})();
+</script>

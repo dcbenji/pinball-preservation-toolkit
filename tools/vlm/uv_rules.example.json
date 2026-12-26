@@ -1,0 +1,28 @@
+{
+  "_doc": "Template for <t>_uv_rules.json, read by vlm_uv_plan.py (G07, recipe 10.1). Copy per table, fix the name patterns once the object names are known (after Phase 2/5/6), run the inventory, then the plan. Classes are ORDERED, the FIRST whose `match` holds wins (every key in `match` must hold; a list value = any of). `when` gates the class on position / size / UV state: with an `else` row, a failed `when` ends the match with that row; without one the class is skipped and the next class is tried (so `when` is just one more match condition). The user's unwrap rule (Bake pipeline 1, 2026-10-04/05): every rail / wireform, every plastic, clear parts, flippers, the rubbers nearest the camera, plastic (not metal) posts in the top third, movables, the playfield for a final bake; projection stays for far, flat, low parts. match keys: names, name_regex, name_prefix, collections (regex on any collection holding the object), top_collection, types, mat_regex, clear, helper, mover, use_bake_now, has_uvmap. when keys: y_frac_lt, y_frac_gt (0 = top edge of the playfield .. 1 = apron), area_lt, area_gt (in2), uv_usable, verts_gt. Actions: na-helper | keep-projected | unwrap-solid | unwrap-rail | keep-uv-use-bake | already-baked | mover-use-bake | mover-unwrap | mover-projected | REVIEW. Optional per class: uv_usable_action/uv_usable_reason (used when the live UVMap already passes), stash (auto|true|false; auto = a material reads the UV implicitly), sheet_category, provisional, uvcheck_exceptions [overlap|aniso|dstd|flip|gap|mask|range], fixed_size, bake_deferred.",
+  "table": "Example",
+  "stash_layer": "TexUV",
+  "playfield_object": "Playfield",
+  "mover_collection_regex": "^Mov",
+  "bake_sizes_config": null,
+  "thresholds": {"overlap_pct": 1.0, "aniso": 2.0, "dstd": 1.0, "degenerate_frac": 0.005, "padding": 1, "rail_retess_edge_in": 0.35, "flip_share": 0.02, "density_px_per_in": [45, 90, 170]},
+  "sheet_categories": {
+    "movables": {"multiplier": 2.5, "note": "Home-pose projection undersizes parts that turn toward the camera (TC ladder2k)"},
+    "flipper-area plastics": {"multiplier": 1.5, "note": "plastics in the bottom third near the flippers"},
+    "default": {"multiplier": 1.0}
+  },
+  "classes": [
+    {"name": "M. Insert-kit helpers", "match": {"helper": true}, "action": "na-helper", "tier": "-", "reason": "bake_to set: renders inside its target, exports nothing"},
+    {"name": "L. Playfield board", "match": {"names": ["Playfield"]}, "action": "already-baked", "tier": "A", "reason": "final bake: the board is UV-baked, not projected (the user 10-05)", "sheet_category": "default"},
+    {"name": "A. Rails and wireforms", "match": {"name_regex": ["(?i)wire", "(?i)rail"]}, "action": "unwrap-rail", "tier": "A", "reason": "the user's rule: strip per wire, seam underneath", "stash": "auto", "provisional": false},
+    {"name": "C. Plastics", "match": {"name_prefix": ["PL."]}, "action": "unwrap-solid", "tier": "A", "reason": "every plastic: bevelled edges only read unwrapped", "stash": true, "sheet_category": "flipper-area plastics"},
+    {"name": "D. Clear parts", "match": {"clear": true}, "action": "unwrap-solid", "tier": "A", "reason": "clear parts are UNWRAP-baked for the final bake (the user 10-03)", "stash": "auto"},
+    {"name": "H. Flippers", "match": {"name_regex": ["(?i)flip"]}, "action": "unwrap-solid", "uv_usable_action": "keep-uv-use-bake", "tier": "A", "reason": "the user's rule: flippers", "stash": "auto"},
+    {"name": "F1. Plastic posts, top third", "match": {"name_regex": ["(?i)post|peg"], "mat_regex": ["(?i)plastic"]}, "when": {"y_frac_lt": 0.3333}, "action": "unwrap-solid", "uv_usable_action": "keep-uv-use-bake", "tier": "A", "reason": "plastic post in the top third", "else": {"action": "keep-projected", "tier": "C", "reason": "plastic post below the top third"}},
+    {"name": "G. Rubbers near the camera", "match": {"name_regex": ["(?i)rubber"]}, "when": {"y_frac_gt": 0.6667}, "action": "unwrap-solid", "uv_usable_action": "keep-uv-use-bake", "tier": "A", "reason": "rubber among the nearest to the camera", "else": {"action": "keep-projected", "tier": "C", "reason": "rubber far from the camera"}},
+    {"name": "I. Movables", "match": {"mover": true}, "action": "mover-unwrap", "uv_usable_action": "mover-use-bake", "tier": "A", "reason": "movable: view-dependent when projected; atlas overlap decides re-unwrap vs use_bake as is", "sheet_category": "movables"},
+    {"name": "K. Everything else", "match": {}, "action": "keep-projected", "tier": "C", "reason": "far / flat / low or metal: stays projected"}
+  ],
+  "open_questions": [],
+  "apply_order": ["1. stash texture UVs (vlm_common.stash_texture_uv + repoint_materials)", "2. rails: vlm_uv_rail.py --objects ...", "3. solids + use_bake: vlm_solid_unwrap.py --plan uv_plan.json", "4. vlm_sliver_fix.py --survey", "5. vlm_uvcheck.py --plan uv_plan.json", "6. vlm_bake_sizes.py (10.8)"]
+}

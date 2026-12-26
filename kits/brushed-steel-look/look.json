@@ -1,0 +1,325 @@
+{
+ "kit": "brushed-steel-look",
+ "version": 2,
+ "date": "2026-10-03",
+ "approved": "v2: owner, 2026-10-03 14:04, in the TB steel look-dev scene (Pinball/TableB/blender/steel_lookdev/): variant D2 (from v1: shinier, lighter, shorter strokes, stronger bump) with their own roughness field 0.11 (= ROUGHNESS 0.21): 'I want to go with that on the full table, all the ball guides and half pipes etc.' Per-sheet variation added the same day for their note that the entrance flap read as welded to the floor. v1: owner, 2026-10-02 11:20, on the Table B right-ramp render v3d: 'that looks great, we need to save that process as our ball guide + brushed metal preset so we don't have to go through the process again'",
+ "source": {
+  "part": "~/pinball/TableB/blender/right_ramp/Table B-right-ramp.blend",
+  
+  "script": "TableB/blender/right_ramp/tb_rr_materials.py (stainless(wear)); history: that part's CHECKPOINT.md entries dated 10-02 (materials pass, rounds 2, 3, 4) and _checks/materials_v1/ (tangent_test_rot*, bandtest_a, looktest_b/g/d)",
+  "thread": "the author",
+  "sibling_ported_from": "the parts library's 'Metal - Aluminium Ball Guide' (hardware batch 4, as used on the table's ball guides): the smooth band at ball height, here replaced by the thin line + scuffs of the owner's photo b16",
+  "owner_reference_photos": [
+   "refs/b14_channel_brushed_floor_wall_wear.jpg",
+   "refs/b16_real_ball_guide_wear_line_extreme_closeup.jpg"
+  ]
+ },
+ "materials": {
+  "plain": "Kit Stainless brushed",
+  "wear": "Kit Stainless brushed wear",
+  "note": "same node tree; the wear one adds the ball-contact mark. Names are table-agnostic; append-if-missing by exact name, never .001."
+ },
+ "uv_convention": {
+  "layer": "UVMap",
+  "layer_note": "or the layer named with --uv-layer (bs_apply_look / bs_upgrade_table / bs_compare); on a VLM table UVMap is the bake unwrap, so the grain lives on its own layer (TC: TCGrain, 2026-10-06)",
+  "uv_unit_in": 16.0,
+  "floor": "U = inches ALONG the ball's travel / 16 (grain follows U); V = across (offset from the centre line / 16). Texel density 16 in per UV unit in both directions. TB: 99.7 % of the floor within 10 deg of the channel direction.",
+  "wall": "U = developed length along the foot line / 16; V = inches ABOVE THE FLOOR TOP at that station / 16 (not above the wall's own bottom edge, not the mouth tab's hang below the floor: negative V there is fine). tb_rr_model.wall_panel lays them out.",
+  "tolerances": {
+   "travel_angle_deg": 10.0,
+   "texel_density_tol": 0.1,
+   "wall_up_vs_world_z_deg": 10.0,
+   "wall_foot_v_in": [
+    -1.5,
+    0.25
+   ]
+  }
+ },
+ "fixed_in_node_tree": {
+  "anisotropic_rotation": {
+   "value": 0.25,
+   "what": "The Principled highlight stretches ALONG its tangent; the tangent is the UVMap U axis, and grooves along U need the highlight ACROSS U, so the tangent is turned 90 deg (rotation 0.25 = a quarter turn).",
+   "when_wrong": "Rotation 0.0 (the default) gives a highlight stretched along the grooves: the grain looks 90 deg off ('diagonal / wrong-way grain'). TB's old material shipped like that. Test: _checks/materials_v1/tangent_test_rot0.00 vs 0.25 (a flat plate, a point light above, an orthographic camera straight down)."
+  },
+  "metallic": 1.0,
+  "tangent": "Tangent node, UV Map `UVMap`, direction = UV_MAP",
+  "wear_attribute": "rr_wear_cut (object attribute, Fac)",
+  "floor_attribute": "rr_floor (object attribute)"
+ },
+ "shading_rules": {
+  "wall_faces_smooth": "Every wall face must be smooth-shaded (TB: 15-28 segments per wall, 7.5 / 15 deg polygons). Flat-shaded wall segments + the anisotropic tangent = every segment shows as a panel seam (v3 render rr_v3_channel_up_hdri). Smooth by Angle after the Solidify is fine on smooth faces.",
+  "wall_slots": "slot 0 = Kit Stainless brushed wear on the channel-side faces, slot 1 = Kit Stainless brushed; Solidify offset -1 (thickens away from the channel; the normals point INTO the channel), material_offset 1 and material_offset_rim 1.",
+  "floor_and_walls": "Floor and walls are ONE steel (same node values). An up-facing floor takes the HDRI's tint (TB v3: floor tan / walls silver under the machine-shop HDRI = its warm ceiling; they match under the neutral dome): that is the lighting, not the material."
+ },
+ "judge": {
+  "hdri": "~/pinball/TableA/blender/hdri/machine_shop_01_4k.hdr",
+  "world": "the HDRI on every ray except camera rays, which see black (Light Path Is Camera Ray)",
+  "engine": "Cycles, 192 spp, denoise on, caustics off, clamp indirect 30, bounces 16",
+  "view_transform": "Standard, EXPOSURE PINNED: macro frames EV -1.0, ramp-distance frames EV -2.3. Never let a render script auto-key exposure: it hid every colour change in v3b / v3c (the owner saw 'not dark enough' while the renders looked the same).",
+  "frames": {
+   "macro": "right wall of a 7 in channel, oblique like the owner photo b16, 20 mm lens, eye (2.9, -1.2, 0.95) looking at (3.5, 0.0, 0.56) in",
+   "ramp": "7 in straight channel (floor + both walls, left wall rr_wear_cut 0.45), camera low inside looking along it, 24 mm lens, eye (0.4, -0.67, 0.85) looking at (6.4, -0.67, 0.30) in"
+  },
+  "full_frames": "render-pc (every render and bake goes there; the Mac gate is a tiny patch on AC power only)"
+ },
+ "params": {
+  "UV_SCALE": {
+   "value": 0.0625,
+   "unit": "UV unit per inch",
+   "what": "1 UV unit = 16 in on every sheet part; every inch-based value below (stroke frequency, wear height, scuff size) is read through it.",
+   "when_off_or_wrong": "bs_apply_look.py checks the texel density (16 in per UV unit) and refuses if it is off.",
+   "touch_per_table": false
+  },
+  "BASE_COLOR": {
+   "value": [
+    0.55,
+    0.544,
+    0.532
+   ],
+   "unit": "linear RGB",
+   "what": "Colour of the steel: mid grey, barely warm.",
+   "when_off_or_wrong": "v2 0.55: with roughness 0.21 the steel reads silver, not muddy; 0.45 at that roughness went brown-dark in the bake world (look-dev rounds 2-5). | v1: 0.62 read as pale cream in the v3c product render (owner: 'not dark enough'); 0.45 is between the real dark ball guide (b16) and the lit stainless product shot. Tune this first per table.",
+   "touch_per_table": true
+  },
+  "ROUGHNESS": {
+   "value": 0.21,
+   "unit": "0..1",
+   "what": "Mean roughness of the steel (the strokes vary it by +-GRAIN_ROUGH_VAR).",
+   "when_off_or_wrong": "v2: look-dev ladder 0.12 (mirror, reflects the playfield) .. 0.36 (dull, = v1); 0.38 read too white / not shiny (owner 10-03); 0.21 = their pick. | v1: v3b 0.34 read as brushed steel; v3c 0.44 (with ~0.3 in strokes and anisotropy 0.65) washed the brushing out into blotchy satin; 0.38 with ~0.8 in strokes is the approved v3d.",
+   "touch_per_table": true
+  },
+  "GRAIN_ROUGH_VAR": {
+   "value": 0.1,
+   "unit": "+- roughness",
+   "what": "How much the strokes modulate roughness (the visible brushing).",
+   "touch_per_table": false,
+   "when_off_or_wrong": "v2 0.10 (must stay below ROUGHNESS, else the roughness clips at 0). | v1: "
+  },
+  "ANISOTROPY": {
+   "value": 0.7,
+   "unit": "0..1",
+   "what": "Principled anisotropy (stretches the highlight across the grooves). Dropped to WEAR_ANISO_KEEP x this inside the wear mark.",
+   "when_off_or_wrong": "v3c ran 0.65 (with roughness 0.44) and read as satin; 0.70 is v3d. The wear mark is visible mainly because it DROPS anisotropy (WEAR_ANISO_KEEP).",
+   "touch_per_table": false
+  },
+  "GRAIN_FINE": {
+   "value": [
+    1.8,
+    110.0
+   ],
+   "unit": "per inch (along U, across V)",
+   "what": "Frequency of the fine stroke noise: strokes ~0.8 in long, distinct lines.",
+   "when_off_or_wrong": "v2: strokes ~0.55 in at the same across-density (owner: shorter, just as dense). | v1: (0.9, 140) with Detail-less contrast = unbroken streaks; (3, 90) = ~0.3 in strokes, lost at ramp distance. A macro test strip does not predict how the grain reads at ramp distance: judge at ramp distance.",
+   "touch_per_table": true
+  },
+  "GRAIN_COARSE": {
+   "value": [
+    0.55,
+    22.0
+   ],
+   "unit": "per inch (along U, across V)",
+   "what": "Frequency of the wider tone strokes (~1.8 in): what still reads at ramp distance.",
+   "when_off_or_wrong": "Without them the grain disappears at distance.",
+   "touch_per_table": false
+  },
+  "GRAIN_BUMP": {
+   "value": 0.3,
+   "unit": "strength",
+   "what": "Bump strength of the strokes.",
+   "touch_per_table": false,
+   "when_off_or_wrong": "v2 0.30: at roughness ~0.2 the v1 bump 0.085 left the strokes invisible (look-dev round 2); 0.2-0.4 brings them back. | v1: "
+  },
+  "GRAIN_BUMP_DIST": {
+   "value": 2e-05,
+   "unit": "m",
+   "what": "Bump distance.",
+   "touch_per_table": false
+  },
+  "WEAR_STRENGTH": {
+   "value": 1.0,
+   "unit": "0..1",
+   "what": "Overall weight of the wear line / fringe / polish (per wall: x (1 - rr_wear_cut)).",
+   "when_off_or_wrong": "Rounds 1-2 ran 0.70-0.75 and the band read weak (owner 10:41: deeper / darker); round 3 set 1.0.",
+   "touch_per_table": false
+  },
+  "WEAR_CENTER": {
+   "value": 0.531,
+   "unit": "in above the floor top",
+   "what": "Height of the wear line = ball-centre height (1.0625 in ball, floor-riding: 0.531 in against a vertical wall).",
+   "touch_per_table": false
+  },
+  "WEAR_LINE_WIDTH": {
+   "value": 0.03,
+   "unit": "in",
+   "what": "Width of the dark line (full inside 0.55 x half of this, gone at 1.25 x half).",
+   "when_off_or_wrong": "A wide dark band is WRONG: the real mark (owner photo b16) is a thin line + small scuffs. Round 3 (full within +-0.16 in, gone at +-0.24 in) read as a band and the owner (11:01) said it was too thick.",
+   "touch_per_table": true
+  },
+  "WEAR_LINE_TINT": {
+   "value": 0.5,
+   "unit": "colour multiplier",
+   "what": "Colour multiplier inside the line (0.50 = clearly darker than the steel).",
+   "when_off_or_wrong": "Round 1-2 0.86, round 3 0.58, v3d 0.50 (b16: the line is clearly darker than the steel); the owner asked for it deeper / darker at 10:41.",
+   "touch_per_table": true
+  },
+  "WEAR_WANDER": {
+   "value": 0.025,
+   "unit": "in",
+   "what": "+- drift of the line's height along the length (the mark is not a ruled line).",
+   "touch_per_table": false
+  },
+  "WEAR_WANDER_PER_IN": {
+   "value": 0.3,
+   "unit": "cycles per inch",
+   "what": "How fast the line's height drifts.",
+   "touch_per_table": false
+  },
+  "WEAR_LINE_GAPS": {
+   "value": 0.35,
+   "unit": "0..1",
+   "what": "0 = unbroken .. 1 = about half the length missing: the line is intermittent.",
+   "touch_per_table": false
+  },
+  "WEAR_LINE_GAP_PER_IN": {
+   "value": 0.9,
+   "unit": "cycles per inch",
+   "what": "Gap / intensity variation frequency along the length.",
+   "touch_per_table": false
+  },
+  "WEAR_FRINGE_WIDTH": {
+   "value": 0.02,
+   "unit": "in",
+   "what": "Width of the faint polished fringe either side of the line.",
+   "touch_per_table": false
+  },
+  "WEAR_FRINGE": {
+   "value": 0.6,
+   "unit": "0..1",
+   "what": "Fringe strength (smoother + 10 % lighter x this).",
+   "touch_per_table": false
+  },
+  "WEAR_POLISH": {
+   "value": 0.12,
+   "unit": "0..1",
+   "what": "The remaining broad polish band: barely perceptible (0 = gone). Rounds 1-3 used a wide band here and it was wrong.",
+   "when_off_or_wrong": "Rounds 1-3 used a wide band; it was wrong (owner reference b16).",
+   "touch_per_table": false
+  },
+  "WEAR_HALF_WIDTH": {
+   "value": 0.2,
+   "unit": "in",
+   "what": "Half width of that polish band.",
+   "touch_per_table": false
+  },
+  "WEAR_ROUGH_MULT": {
+   "value": 0.447,
+   "unit": "multiplier",
+   "what": "Roughness multiplier where fully polished (library ball guide: sqrt(0.2)).",
+   "touch_per_table": false
+  },
+  "WEAR_ANISO_KEEP": {
+   "value": 0.15,
+   "unit": "0..1",
+   "what": "Share of the anisotropy left where polished / scuffed.",
+   "when_off_or_wrong": "The lever that makes the mark visible: with 0.65 the band was invisible; 0.15 drops anisotropy so the mark shows (test strips bandtest_a). The band MUST drop anisotropy to be visible.",
+   "touch_per_table": false
+  },
+  "SCUFF_CELLS_PER_IN": {
+   "value": 5.0,
+   "unit": "per inch along the wall",
+   "what": "Candidate scuffs per inch ALONG the wall (x SCUFF_ASPECT across).",
+   "touch_per_table": false
+  },
+  "SCUFF_ASPECT": {
+   "value": 5.0,
+   "unit": "ratio",
+   "what": "A scuff is this much longer along the travel than across.",
+   "touch_per_table": false
+  },
+  "SCUFF_SHARE": {
+   "value": 0.3,
+   "unit": "0..1",
+   "what": "Share of the candidates that exist on a full-weight wall (~a dozen small nicks per inch, most faint). Sparse by design.",
+   "touch_per_table": false
+  },
+  "SCUFF_SIZE": {
+   "value": 0.16,
+   "unit": "cell units",
+   "what": "Scuff radius in cell units (x 0.45..1.45 random): ~0.025-0.075 in long, a fifth of that across.",
+   "touch_per_table": false
+  },
+  "SCUFF_ZONE": {
+   "value": 0.2,
+   "unit": "in",
+   "what": "Scuffs live within +- this of the zone centre.",
+   "touch_per_table": false
+  },
+  "SCUFF_ZONE_OFFSET": {
+   "value": 0.08,
+   "unit": "in",
+   "what": "The zone sits a little ABOVE the line (real guide: the nicks are mostly above it).",
+   "touch_per_table": false
+  },
+  "SCUFF_LIGHTEN": {
+   "value": 0.26,
+   "unit": "fraction",
+   "what": "A scuff is a little lighter (colour x (1 + this)).",
+   "when_off_or_wrong": "0.35 rendered as white pills in the first v3d dry frame.",
+   "touch_per_table": false
+  },
+  "SCUFF_ROUGH_ADD": {
+   "value": 0.16,
+   "unit": "roughness",
+   "what": "... and a little duller.",
+   "touch_per_table": false
+  },
+  "WEAR_CUT": {
+   "value": {
+    "Ramp_WallRight": 0.0,
+    "Ramp_WallUOuter": 0.0,
+    "Ramp_WallLeft": 0.45,
+    "Ramp_WallHairpin": 0.6
+   },
+   "unit": "per object, 0 = full .. 1 = none",
+   "what": "TB's per-wall weights, an EXAMPLE: the material reads the object's custom property `rr_wear_cut` (a missing property = 0 = full). The run curves left, so the ball presses the right wall and the outer U strip: right + outer U 0.0, left 0.45, hairpin 0.60. Set per wall with bs_apply_look.py --cut NAME=value.",
+   "when_off_or_wrong": "TB weights the walls the ball presses less (left 0.45, hairpin 0.60); a missing property reads 0 = full wear.",
+   "touch_per_table": true
+  },
+  "FLOOR_TRACK": {
+   "value": 0.0,
+   "unit": "0..1",
+   "what": "A smoother band up the floor's centre line (needs `rr_floor` = 1 on the object, up-facing faces only). 0 = OFF (default): the brighter band in the owner's photo b14 is the same steel at a different angle.",
+   "when_off_or_wrong": "Owner 10-02: no painted floor track; floor and walls are one steel.",
+   "touch_per_table": false
+  },
+  "FLOOR_TRACK_HALF_WIDTH": {
+   "value": 0.25,
+   "unit": "in",
+   "what": "Half width of that band (only if FLOOR_TRACK > 0).",
+   "touch_per_table": false
+  },
+  "FLOOR_TRACK_ROUGH_MULT": {
+   "value": 0.6,
+   "unit": "multiplier",
+   "what": "Roughness multiplier in the band (only if FLOOR_TRACK > 0).",
+   "touch_per_table": false
+  },
+  "SHEET_ANGLE_DEG": {
+   "value": 5.0,
+   "unit": "deg",
+   "what": "Per OBJECT, the stroke direction turns by a random angle within +- this (Object Info Random), so separate parts are separate sheets. Only the stroke noise turns; the wear line keeps its height; UVs are unchanged (bs_apply_look checks still apply).",
+   "when_off_or_wrong": "0: a separate part touching another (TB entrance flap on the floor) reads as one welded sheet, strokes and tone running straight across the seam (owner 2026-10-03). Much over ~10: the grain visibly crosses the travel.",
+   "touch_per_table": false
+  },
+  "SHEET_TONE": {
+   "value": 0.06,
+   "unit": "fraction",
+   "what": "Per OBJECT, the colour scales by a random 1 +- this.",
+   "when_off_or_wrong": "0: neighbouring parts identical in tone (see SHEET_ANGLE_DEG). Over ~0.12: parts look like different metals.",
+   "touch_per_table": false
+  }
+ },
+ "changelog": [
+  "v2 2026-10-03 (TBSteelLook): BASE_COLOR 0.45->0.55, ROUGHNESS 0.38->0.21, GRAIN_ROUGH_VAR 0.16->0.10, GRAIN_FINE (1.2,110)->(1.8,110), GRAIN_BUMP 0.085->0.30, new SHEET_ANGLE_DEG 5 + SHEET_TONE 0.06. Wear mark unchanged."
+ ]
+}

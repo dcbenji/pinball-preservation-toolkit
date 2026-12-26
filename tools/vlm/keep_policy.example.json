@@ -1,0 +1,12 @@
+{
+  "_comment": "Template for <t>_keep_policy.json, read by vlm_keep_policy.py. Copy, rename, fill in for the table once its object names are known (after Phase 2 import) -- recipe phase 8.1. A table-specific shim module (e.g. <t>_keep_policy_check.py, ~10 lines) imports vlm_keep_policy, loads this file once at module scope, and exposes a zero-arg violations() for bake_preflight.py's --keep-module hook.",
+  "skip_prefixes": ["BakeMask", "KIT ", "INS ", "TXT "],
+  "skip_custom_prop": "tc_pose",
+  "name_regex_classes": {},
+  "name_prefix_classes": {"LeafSwitch": "LeafSwitch", "VUKArm": "VUKArm"},
+  "exact_name_classes": {},
+  "name_substr_classes": {"plastic": "thin plastic"},
+  "material_prefix_classes": {"Plastic -": "thin plastic", "Lane - Plastic": "thin plastic"},
+  "exclude_name_prefixes": ["HW."],
+  "pending_names": []
+}

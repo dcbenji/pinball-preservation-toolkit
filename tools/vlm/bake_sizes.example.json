@@ -1,0 +1,32 @@
+{
+  "_doc": "Config for vlm_bake_sizes.py (copy per table, e.g. <Table>/blender/scripts/<table>_bake_sizes.json). Base = VLM Fit Bake Size ratio at the scene render height, area-weighted `percentile` per axis; x the first matching category's multiplier (else `default`), floor `min_px` per category (optional; on the longer side, aspect kept), rounded up to `round_to`, clamped min..max. A category matches when ANY of collections / name_prefixes matches (also on the object property named by `orig_name_prop`, for renamed bake objects) AND the bbox centre y (inches, negative towards the flippers) is inside the optional y_min_in / y_max_in window.",
+  "_proven": "TC ladder2k 2026-10-05: percentile 95, default 1.0, flipper-area plastics x1.5 (Overlay / plastics below y -28 in). Movables came out 3-14x SMALLER than the old fixed sheets (the large toys visibly soft, ladder/L2-HOOKUP.md): the Home-pose projection undersizes parts that turn to face the camera. The movables category below is the proposed fix (x2.5; add \"min_px\" for a floor on the longer side if small toys stay soft), NOT yet baked: check it on the next rung.",
+  "percentile": 95,
+  "default": 1.0,
+  "round_to": 8,
+  "min": 64,
+  "max": 8192,
+  "orig_name_prop": null,
+  "categories": [
+    {
+      "name": "movables (rotate / move: undersized at the bake pose)",
+      "multiplier": 2.5,
+      "collections": [
+        "Movables"
+      ]
+    },
+    {
+      "name": "flipper-area plastics",
+      "multiplier": 1.5,
+      "collections": [
+        "Overlay"
+      ],
+      "name_prefixes": [
+        "PL.",
+        "Plastic"
+      ],
+      "y_max_in": -28.0
+    }
+  ],
+  "_measured": "TC live file 2026-10-06 (read-only): this config gives 44.1 Mpx at render height 2048 (movables 24.9 Mpx, one toy 1288 x 1288) vs 23.1 Mpx for ladder2k (movables x1, one toy 520 x 520); 11.4 Mpx at 1024. Pair time grows ~1.4 s per Mpx of the object's own sheet, so this adds roughly 20 min (~10-15 %) to the use_bake step (~1,900 movable pairs x ~0.65 s); texture and nest time grow more."
+}

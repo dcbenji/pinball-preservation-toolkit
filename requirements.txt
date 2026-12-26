@@ -1,0 +1,8 @@
+# Python side (outside Blender). OpenEXR / OpenImageIO are only needed by the HDR tools.
+numpy
+scipy
+Pillow
+opencv-python
+olefile
+OpenEXR
+OpenImageIO
